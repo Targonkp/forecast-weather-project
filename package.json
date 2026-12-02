@@ -3,11 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "serve": "vue-cli-service serve --open",
-    "build": "vue-cli-service build",
+    "dev": "vite --open",
+    "serve": "npm run dev",
+    "build": "vite build",
+    "typecheck": "vue-tsc --noEmit",
+    "preview": "vite preview",
     "deploy": "gh-pages -d dist",
     "build-deploy": "npm run build && npm run deploy",
-    "serve-dist": "npx serve -s dist"
+    "serve-dist": "npm run preview",
+    "lint": "eslint src tests vite.config.ts eslint.config.cjs",
+    "lint:fix": "eslint src tests vite.config.ts eslint.config.cjs --fix",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepare": "husky"
   },
   "dependencies": {
     "chart.js": "^4.5.0",
@@ -19,21 +27,21 @@
     "vue3-carousel": "^0.16.0"
   },
   "devDependencies": {
-    "@vue/cli-plugin-babel": "~5.0.0",
-    "@vue/cli-plugin-router": "~5.0.0",
-    "@vue/cli-plugin-typescript": "~5.0.0",
-    "@vue/cli-service": "~5.0.0",
+    "@types/node": "^26.6.11",
+    "@typescript-eslint/eslint-plugin": "^8.0.0",
+    "@typescript-eslint/parser": "^8.0.0",
+    "@vitejs/plugin-vue": "^5.2.4",
+    "eslint": "^9.0.0",
+    "eslint-plugin-vue": "^10.0.0",
     "gh-pages": "^6.3.0",
+    "husky": "^9.0.0",
     "prettier": "3.6.2",
-    "sass": "^1.32.7",
-    "sass-loader": "^12.0.0",
+    "sass": "^1.83.0",
     "serve": "^14.2.5",
-    "typescript": "~4.5.5"
-  },
-  "browserslist": [
-    "> 1%",
-    "last 10 versions",
-    "not dead",
-    "not ie <= 11"
-  ]
+    "typescript": "~5.7.3",
+    "vite": "^6.2.6",
+    "vitest": "^3.0.0",
+    "vue-eslint-parser": "^10.0.0",
+    "vue-tsc": "^2.2.8"
+  }
 }
