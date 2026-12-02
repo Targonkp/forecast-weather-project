@@ -25,52 +25,36 @@
   </div>
 </template>
 
-<script lang="ts">
-import { defineComponent } from "vue";
-import {
-  type FavoritesStoreType,
-  useFavoritesStore,
-} from "@/store/FavoritesStore";
-import { FavoriteLocation } from "@/interfaces/favorites";
+<script setup lang="ts">
+import { computed } from "vue";
+import { useFavoritesStore } from "@/store/FavoritesStore";
+import { type FavoriteLocation } from "@/interfaces/favorites";
 
-export default defineComponent({
-  name: "FavoriteToggle",
-  props: {
-    id: {
-      type: Number,
-      required: true,
-    },
-    city: {
-      type: String,
-      required: true,
-    },
-    country: {
-      type: String,
-      required: true,
-      default: null,
-    },
+const props = withDefaults(
+  defineProps<{
+    id: number;
+    city: string;
+    country?: string | null;
+  }>(),
+  {
+    country: null,
   },
-  methods: {
-    toggleFavorite() {
-      if (this.isFavorite) {
-        this.favoritesStore.removeFavorites(this.id);
-      } else {
-        this.favoritesStore.addNewFavorites(this.id, this.city, this.country);
-      }
-    },
-  },
-  computed: {
-    favoritesStore(): FavoritesStoreType {
-      return useFavoritesStore();
-    },
-    //возвращает true или false в зависимости от того, находится ли текущий элемент в списке избранного.
-    isFavorite(): boolean {
-      return this.favoritesStore.favorites.some(
-        (location: FavoriteLocation) => location.id === this.id,
-      );
-    },
-  },
-});
+);
+
+const store = useFavoritesStore();
+
+//возвращает true или false в зависимости от того, находится ли текущий элемент в списке избранного.
+const isFavorite = computed(() =>
+  store.favorites.some((location: FavoriteLocation) => location.id === props.id),
+);
+
+function toggleFavorite(): void {
+  if (isFavorite.value) {
+    store.removeFavorites(props.id);
+  } else {
+    store.addNewFavorites(props.id, props.city, props.country ?? "");
+  }
+}
 </script>
 
 <style scoped lang="scss">

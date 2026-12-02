@@ -5,23 +5,14 @@
   <favorites-list />
 </template>
 
-<script lang="ts">
-import { defineComponent } from "vue";
-// @ is an alias to /src
+<script setup lang="ts">
+import { ref } from "vue";
 import CityShow from "@/components/Features/CityShow.vue";
 import CurrentTime from "@/components/Features/CurrentTime.vue";
 import SearchBar from "@/components/Features/SearchBar.vue";
 import FavoritesList from "@/components/Features/Favorites/FavoritesList.vue";
 
-export default defineComponent({
-  name: "HomeView",
-  components: { FavoritesList, SearchBar, CurrentTime, CityShow },
-  data() {
-    return {
-      cityListVisible: false,
-    };
-  },
-});
+const cityListVisible = ref(false);
 </script>
 
 <style lang="scss" scoped></style>

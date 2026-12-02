@@ -9,32 +9,24 @@
   </div>
 </template>
 
-<script lang="ts">
-import { defineComponent } from "vue";
+<script lang="ts" setup>
 import { Chart as ChartJS, Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale } from "chart.js";
-
 import { Bar } from "vue-chartjs";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
-export default defineComponent({
-  name: "ChartBarComponent",
-  components: {
-    Bar,
+defineProps({
+  header: {
+    type: String,
+    required: true,
   },
-  props: {
-    header: {
-      type: String,
-      required: true,
-    },
-    chartData: {
-      type: Object,
-      required: true,
-    },
-    options: {
-      type: Object,
-      required: true,
-    },
+  chartData: {
+    type: Object,
+    required: true,
+  },
+  options: {
+    type: Object,
+    required: true,
   },
 });
 </script>

@@ -20,50 +20,47 @@
   </div>
 </template>
 
-<script>
-export default {
-  name: "ForecastSlideItem",
-  props: {
-    forecast: {
-      type: Object,
-      required: true,
-    },
-  },
-  computed: {
-    //добавление знака (+), если больше 0, так как API не выводит с +, если положительная температура
-    formattedTemp() {
-      const temp = Math.round(this.forecast.main.temp);
-      return temp > 0 ? `+${temp}°C` : `${temp}°C`;
-    },
-    formattedFeelTemp() {
-      const temp = Math.round(this.forecast.main.feels_like);
-      return temp > 0 ? `+${temp}°C` : `${temp}°C`;
-    },
-  },
-  methods: {
-    formatDate(dateString) {
-      const date = new Date(dateString);
-      if (isNaN(date.getTime())) {
-        return "Неверная дата";
-      }
-      const options = {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-      };
-      let formatted = date.toLocaleString("ru-RU", options);
-      // Делаю первую букву заглавной - делю результат на две части и затем снова собираю
-      formatted = formatted.charAt(0).toUpperCase() + formatted.slice(1);
-      return formatted;
-    },
-    getWeatherIcon(iconCode) {
-      // Пример: "01d" → https://openweathermap.org/img/wn/01d@2x.png
-      return `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
-    },
-  },
-};
+<script setup lang="ts">
+import { computed } from "vue";
+import { type ForecastListItem } from "@/interfaces/forecast";
+
+const props = defineProps<{
+  forecast: ForecastListItem;
+}>();
+
+//добавление знака (+), если больше 0, так как API не выводит с +, если положительная температура
+const formattedTemp = computed(() => {
+  const temp = Math.round(props.forecast.main.temp);
+  return temp > 0 ? `+${temp}°C` : `${temp}°C`;
+});
+
+const formattedFeelTemp = computed(() => {
+  const temp = Math.round(props.forecast.main.feels_like);
+  return temp > 0 ? `+${temp}°C` : `${temp}°C`;
+});
+
+function formatDate(dateString: string): string {
+  const date = new Date(dateString);
+  if (isNaN(date.getTime())) {
+    return "Неверная дата";
+  }
+  const options: Intl.DateTimeFormatOptions = {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  };
+  let formatted = date.toLocaleString("ru-RU", options);
+  // Делаю первую букву заглавной - делю результат на две части и затем снова собираю
+  formatted = formatted.charAt(0).toUpperCase() + formatted.slice(1);
+  return formatted;
+}
+
+function getWeatherIcon(iconCode: string): string {
+  // Пример: "01d" → https://openweathermap.org/img/wn/01d@2x.png
+  return `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
+}
 </script>
 
 <style lang="scss" scoped>

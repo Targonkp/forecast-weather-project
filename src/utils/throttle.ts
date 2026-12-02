@@ -1,6 +1,6 @@
 export function throttle(func: (...args: any[]) => void, delay: number) {
   //ID таймера
-  let timeoutId: number | null;
+  let timeoutId: ReturnType<typeof setTimeout> | null;
   //флаг - разрешение вызова функции
   let canRun: boolean = true;
 

@@ -4,37 +4,39 @@
       <input
         type="checkbox"
         class="switch-input"
-        :checked="modelValue"
-        @change="$emit('update:modelValue', ($event.target as HTMLInputElement).checked)"
+        :checked="props.modelValue"
+        @change="onChange"
       />
       <span class="switch-slider" :style="cssVars"></span>
     </label>
   </div>
 </template>
 
-<script lang="ts">
-import { defineComponent } from "vue";
+<script setup lang="ts">
+import { computed } from "vue";
 
-export default defineComponent({
-  name: "AppSwitch",
-  props: {
-    modelValue: {
-      type: Boolean,
-      required: false,
-    },
-    switchColor: {
-      type: String,
-      default: "#2c3e50",
-    },
+const props = withDefaults(
+  defineProps<{
+    modelValue?: boolean;
+    switchColor?: string;
+  }>(),
+  {
+    modelValue: false,
+    switchColor: "#2c3e50",
   },
-  computed: {
-    cssVars(): Record<string, string> {
-      return {
-        "--switch-color": this.switchColor,
-      };
-    },
-  },
-});
+);
+
+const emit = defineEmits<{
+  (event: "update:modelValue", value: boolean): void;
+}>();
+
+const cssVars = computed<Record<string, string>>(() => ({
+  "--switch-color": props.switchColor,
+}));
+
+function onChange(event: Event): void {
+  emit("update:modelValue", (event.target as HTMLInputElement).checked);
+}
 </script>
 
 <style scoped lang="scss">

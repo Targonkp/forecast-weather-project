@@ -9,30 +9,19 @@
   </div>
 </template>
 
-<script lang="ts">
-import { defineComponent, PropType } from "vue";
-import { FavoriteLocation } from "@/interfaces/favorites";
-import { type DestinationStoreType, useDestinationStore } from "@/store/DestinationStore";
+<script setup lang="ts">
+import { useDestinationStore } from "@/store/DestinationStore";
+import { type FavoriteLocation } from "@/interfaces/favorites";
 
-export default defineComponent({
-  name: "FavoritesListItem",
-  props: {
-    favoritesItem: {
-      type: Object as PropType<FavoriteLocation>,
-      required: true,
-    },
-  },
-  computed: {
-    useDestinationStore(): DestinationStoreType {
-      return useDestinationStore();
-    },
-  },
-  methods: {
-    getWeather(city: string, country: string) {
-      this.useDestinationStore.fetchFindCityWeather(city, country);
-    },
-  },
-});
+defineProps<{
+  favoritesItem: FavoriteLocation;
+}>();
+
+const store = useDestinationStore();
+
+function getWeather(city: string, country: string | null): void {
+  store.fetchFindCityWeather(city, country ?? undefined);
+}
 </script>
 
 <style scoped lang="scss">

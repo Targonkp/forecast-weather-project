@@ -9,39 +9,35 @@
   </div>
 </template>
 
-<script lang="ts">
-import { defineComponent } from "vue";
+<script setup lang="ts">
+import { ref } from "vue";
 
-export default defineComponent({
-  name: "CustomDropdown",
-  props: {
-    options: {
-      type: Array,
-      required: true,
-    },
-    selected: {
-      type: String,
-      required: false,
-      default: "Выбрать",
-    },
+const props = withDefaults(
+  defineProps<{
+    options: string[];
+    selected?: string;
+  }>(),
+  {
+    selected: "Выбрать",
   },
-  data() {
-    return {
-      open: false,
-      selectedValue: this.selected,
-    };
-  },
-  methods: {
-    selectOption(option: string): void {
-      this.selectedValue = option;
-      this.open = false;
-      this.$emit("change", option);
-    },
-    toggleOpen() {
-      this.open = !this.open;
-    },
-  },
-});
+);
+
+const emit = defineEmits<{
+  (event: "change", value: string): void;
+}>();
+
+const open = ref(false);
+const selectedValue = ref(props.selected);
+
+function selectOption(option: string): void {
+  selectedValue.value = option;
+  open.value = false;
+  emit("change", option);
+}
+
+function toggleOpen(): void {
+  open.value = !open.value;
+}
 </script>
 
 <style scoped lang="scss">

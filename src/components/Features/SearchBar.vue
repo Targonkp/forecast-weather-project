@@ -35,63 +35,47 @@
   </div>
 </template>
 
-<script lang="ts">
-import { type DestinationStoreType, useDestinationStore } from "@/store/DestinationStore";
-import { Location } from "@/interfaces/location";
-import { defineComponent } from "vue";
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import { useDestinationStore } from "@/store/DestinationStore";
+import { type Location } from "@/interfaces/location";
 
-export default defineComponent({
-  name: "SearchBar",
-  data() {
-    return {
-      searchQuery: "",
-      hasSearched: false,
-    };
-  },
-  computed: {
-    useDestinationStore(): DestinationStoreType {
-      return useDestinationStore();
-    },
-    listOfGeolocation(): Location[] {
-      return this.useDestinationStore.listLocations;
-    },
-    loading(): boolean {
-      return this.useDestinationStore.loading;
-    },
-    error(): any {
-      return this.useDestinationStore.error;
-    },
-    showNotFoundMessage(): boolean {
-      return this.hasSearched && this.listOfGeolocation.length === 0;
-    },
-  },
-  methods: {
-    onSearchInput() {
-      // если поле не пустое — hasSearched остается как есть
-      // если пользователь удаляет всё — сбрасываю hasSearched
-      if (this.searchQuery.trim() === "") {
-        this.useDestinationStore.listLocations = [];
-        this.hasSearched = false;
-      }
-    },
-    async searchWeather() {
-      const city = this.searchQuery.trim();
-      if (city) {
-        //получаю длину массива и в зависимости от результата настраиваю показ сообщения "Город не найден"
-        await this.useDestinationStore.fetchGetLocations(city);
-        this.listOfGeolocation.length > 0 ? (this.hasSearched = false) : (this.hasSearched = true);
-      }
-    },
-    handleCityClick(item: Location) {
-      const city_name = item.local_names?.ru || item.name;
-      const country_name = item.country;
-      this.useDestinationStore.fetchFindCityWeather(city_name, country_name);
-      this.searchQuery = ""; // очистка поля  после отправки
-      this.useDestinationStore.listLocations = []; //очистка списка после выбора города
-      this.hasSearched = false;
-    },
-  },
-});
+const store = useDestinationStore();
+
+const searchQuery = ref("");
+const hasSearched = ref(false);
+
+const listOfGeolocation = computed<Location[]>(() => store.listLocations);
+const loading = computed(() => store.loading);
+const error = computed(() => store.error);
+const showNotFoundMessage = computed(() => hasSearched.value && listOfGeolocation.value.length === 0);
+
+function onSearchInput(): void {
+  // если поле не пустое — hasSearched остается как есть
+  // если пользователь удаляет всё — сбрасываю hasSearched
+  if (searchQuery.value.trim() === "") {
+    store.listLocations = [];
+    hasSearched.value = false;
+  }
+}
+
+async function searchWeather(): Promise<void> {
+  const city = searchQuery.value.trim();
+  if (city) {
+    //получаю длину массива и в зависимости от результата настраиваю показ сообщения "Город не найден"
+    await store.fetchGetLocations(city);
+    hasSearched.value = listOfGeolocation.value.length === 0;
+  }
+}
+
+function handleCityClick(item: Location): void {
+  const city_name = item.local_names?.ru || item.name;
+  const country_name = item.country;
+  store.fetchFindCityWeather(city_name, country_name);
+  searchQuery.value = ""; // очистка поля  после отправки
+  store.listLocations = []; //очистка списка после выбора города
+  hasSearched.value = false;
+}
 </script>
 
 <style lang="scss" scoped>

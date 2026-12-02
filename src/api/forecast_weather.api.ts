@@ -1,6 +1,6 @@
 import { ForecastWeatherData } from "@/interfaces/forecast";
 
-const apiKey = process.env.VUE_APP_OPENWEATHER_API_KEY;
+const apiKey = import.meta.env.VITE_OPENWEATHER_API_KEY;
 
 export async function getForecastWeather(
   city: string,

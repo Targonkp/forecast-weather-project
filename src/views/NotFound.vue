@@ -6,12 +6,6 @@
   </div>
 </template>
 
-<script>
-export default {
-  name: "NotFound",
-};
-</script>
-
 <style lang="scss" scoped>
 :deep(.block-wrap) {
   flex: 1;

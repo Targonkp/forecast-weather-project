@@ -1,4 +1,6 @@
 import { createRouter, createWebHistory } from "vue-router";
+
+const baseUrl = import.meta.env.BASE_URL;
 import { useDestinationStore } from "@/store/DestinationStore";
 import Home from "../views/Home.vue";
 import { ForecastListItem } from "@/interfaces/forecast";
@@ -68,7 +70,7 @@ const routes = [
 ];
 
 const router = createRouter({
-  history: createWebHistory(process.env.BASE_URL),
+  history: createWebHistory(baseUrl),
   routes,
 });
 

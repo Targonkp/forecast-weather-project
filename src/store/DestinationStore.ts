@@ -1,4 +1,5 @@
 import { defineStore } from "pinia";
+import { reactive, toRefs } from "vue";
 
 import { getCurrentWeather } from "@/api/current_weather.api";
 import { getIp } from "@/api/ip.api";
@@ -7,12 +8,12 @@ import { getForecastWeather } from "@/api/forecast_weather.api";
 import { getLocations } from "@/api/locations.api";
 
 import { Location } from "@/interfaces/location";
-import { DestinationState } from "@/interfaces/destination";
+import type { DestinationState } from "@/interfaces/destination";
 
 const CACHE_DURATION_MINUTES = 10;
 
-export const useDestinationStore = defineStore("DestinationStore", {
-  state: (): DestinationState => ({
+export const useDestinationStore = defineStore("DestinationStore", () => {
+  const state = reactive<DestinationState>({
     ip: null,
     id: null,
     city: null,
@@ -24,155 +25,165 @@ export const useDestinationStore = defineStore("DestinationStore", {
     lastForecastFetchedAt: null,
     listLocations: [],
     listForecasts: null,
-  }),
+  });
 
-  actions: {
-    isCacheValid(): boolean {
-      if (!this.lastGeoDataFetchedAt) return false;
-      return (
-        Date.now() - this.lastGeoDataFetchedAt <
-        CACHE_DURATION_MINUTES * 60 * 1000
+  function isCacheValid(): boolean {
+    if (!state.lastGeoDataFetchedAt) return false;
+    return (
+      Date.now() - state.lastGeoDataFetchedAt <
+      CACHE_DURATION_MINUTES * 60 * 1000
+    );
+  }
+
+  async function fetchGetLocations(cityName: string) {
+    try {
+      const data: Location[] = await getLocations(cityName);
+      //привожу к более универсальному типу - в частности, меняю ё на е для упрощенного поиска
+      const normalize = (str: string | undefined | null): string =>
+        str?.trim().toLowerCase().replace(/ё/g, "е") || "";
+      state.listLocations = data.filter(
+        (item: Location) =>
+          normalize(item.name) === normalize(cityName) ||
+          normalize(item.local_names?.ru) === normalize(cityName),
       );
-    },
+    } catch (err: unknown) {
+      console.error(err);
+      state.error = err instanceof Error ? err.message : String(err);
+      throw err;
+    }
+  }
 
-    async fetchGetLocations(cityName: string) {
-      try {
-        const data: Location[] = await getLocations(cityName);
-        //привожу к более универсальному типу - в частности, меняю ё на е для упрощенного поиска
-        const normalize = (str: string | undefined | null): string =>
-          str?.trim().toLowerCase().replace(/ё/g, "е") || "";
-        this.listLocations = data.filter(
-          (item: Location) =>
-            normalize(item.name) === normalize(cityName) ||
-            normalize(item.local_names?.ru) === normalize(cityName),
-        );
-      } catch (error: any) {
-        console.error(error);
-        this.error = error.message;
-        throw error;
-      }
-    },
+  async function fetchGeoData() {
+    if (isCacheValid()) return;
 
-    async fetchGeoData() {
-      if (this.isCacheValid()) return;
+    state.loading = true;
+    state.error = null;
 
-      this.loading = true;
-      this.error = null;
+    try {
+      const ipData = await getIp();
+      state.ip = ipData.ip;
 
-      try {
-        const ipData = await getIp();
-        this.ip = ipData.ip;
-
-        //проверка, определяется ли IP
-        if (!this.ip) {
-          this.error = "IP не определён";
-          this.loading = false;
-          return;
-        }
-
-        const geoData = await getGeoByIp(this.ip);
-        this.city = geoData.city;
-        this.country = geoData.country_code;
-
-        //проверка определен ли город или страна
-        if (!this.city || !this.country) {
-          this.error = "Город не определён";
-          this.loading = false;
-          return;
-        }
-        //после всех проверок отправляю запрос на получение текущей погоды
-        const weatherData = await getCurrentWeather(this.city, this.country);
-        this.currentWeather = weatherData;
-        this.id = weatherData.id;
-        this.city = weatherData.name;
-        this.country = weatherData.sys.country;
-        this.lastGeoDataFetchedAt = Date.now();
-        this.error = null;
-      } catch (err: any) {
-        console.error("Failed to fetch city:", err);
-        this.error = err.message || "Не удалось определить ваше местоположение";
-        this.ip = null;
-        this.city = null;
-        this.country = null;
-        this.currentWeather = null;
-        throw err;
-      } finally {
-        this.loading = false;
-      }
-    },
-
-    async fetchFindCityWeather(cityName: string, countryCode?: string) {
-      //проверка, есть ли название города - нужна, так как функция getCurrentWeather ожидает string.
-      if (!cityName || cityName.trim() === "") {
-        this.error = "Введите название города";
+      //проверка, определяется ли IP
+      if (!state.ip) {
+        state.error = "IP не определён";
         return;
       }
 
-      if (countryCode === undefined) {
-        countryCode = "";
+      const geoData = await getGeoByIp(state.ip);
+      state.city = geoData.city;
+      state.country = geoData.country_code;
+
+      //проверка определен ли город или страна
+      if (!state.city || !state.country) {
+        state.error = "Город не определён";
+        return;
       }
+      //после всех проверок отправляю запрос на получение текущей погоды
+      const weatherData = await getCurrentWeather(state.city, state.country);
+      state.currentWeather = weatherData;
+      state.id = weatherData.id;
+      state.city = weatherData.name;
+      state.country = weatherData.sys.country;
+      state.lastGeoDataFetchedAt = Date.now();
+      state.error = null;
+    } catch (err: unknown) {
+      console.error("Failed to fetch city:", err);
+      state.error =
+        err instanceof Error
+          ? err.message
+          : "Не удалось определить ваше местоположение";
+      state.ip = null;
+      state.city = null;
+      state.country = null;
+      state.currentWeather = null;
+      throw err;
+    } finally {
+      state.loading = false;
+    }
+  }
 
-      this.loading = true;
-      this.id = null;
-      this.error = null;
-      this.city = null;
-      this.currentWeather = null;
-      this.lastForecastFetchedAt = null;
+  async function fetchFindCityWeather(cityName: string, countryCode?: string) {
+    //проверка, есть ли название города - нужна, так как функция getCurrentWeather ожидает string.
+    if (!cityName || cityName.trim() === "") {
+      state.error = "Введите название города";
+      return;
+    }
 
-      try {
-        const weatherData = await getCurrentWeather(cityName, countryCode);
-        if (weatherData.cod === 404)
-          throw new Error("Город не найден. Проверьте название");
+    const normalizedCountryCode = countryCode ?? "";
 
-        this.id = weatherData.id;
-        this.city = weatherData.name;
-        this.country = weatherData.sys.country;
-        this.currentWeather = weatherData;
+    state.loading = true;
+    state.id = null;
+    state.error = null;
+    state.city = null;
+    state.currentWeather = null;
+    state.lastForecastFetchedAt = null;
 
-        //далее вызываю функцию для получения прогноза на ближайшие 5 дней
-        await this.fetchWeatherForecast();
-      } catch (err: any) {
-        console.error("Failed to fetch city:", err);
-        this.error =
-          err.message || "Не удалось получить погоду для этого города";
-        this.city = null;
-        this.currentWeather = null;
-      } finally {
-        this.loading = false;
+    try {
+      const weatherData = await getCurrentWeather(cityName, normalizedCountryCode);
+      if (weatherData.cod === 404)
+        throw new Error("Город не найден. Проверьте название");
+
+      state.id = weatherData.id;
+      state.city = weatherData.name;
+      state.country = weatherData.sys.country;
+      state.currentWeather = weatherData;
+
+      //далее вызываю функцию для получения прогноза на ближайшие 5 дней
+      await fetchWeatherForecast();
+    } catch (err: unknown) {
+      console.error("Failed to fetch city:", err);
+      state.error =
+        err instanceof Error
+          ? err.message
+          : "Не удалось получить погоду для этого города";
+      state.city = null;
+      state.currentWeather = null;
+    } finally {
+      state.loading = false;
+    }
+  }
+
+  async function fetchWeatherForecast() {
+    if (
+      state.lastForecastFetchedAt &&
+      Date.now() - state.lastForecastFetchedAt <
+        CACHE_DURATION_MINUTES * 60 * 1000
+    ) {
+      return; // Кэш свежий
+    }
+
+    state.loading = true;
+
+    try {
+      //проверка, есть ли название города или страны - нужна, так как функция getForecastWeather ожидает string.
+      if (!state.city || !state.country) {
+        state.error = "Город или страна не заданы";
+        return;
       }
-    },
+      state.listForecasts = await getForecastWeather(state.city, state.country);
+      state.lastForecastFetchedAt = Date.now();
+    } catch (err: unknown) {
+      console.error("Failed to forecast:", err);
+      state.error =
+        err instanceof Error
+          ? err.message
+          : "Не удалось получить данные о прогнозе погоды";
+      state.ip = null;
+      state.city = null;
+      state.country = null;
+    } finally {
+      state.loading = false;
+    }
+  }
 
-    async fetchWeatherForecast() {
-      if (
-        this.lastForecastFetchedAt &&
-        Date.now() - this.lastForecastFetchedAt <
-          CACHE_DURATION_MINUTES * 60 * 1000
-      ) {
-        return; // Кэш свежий
-      }
-
-      this.loading = true;
-
-      try {
-        //проверка, есть ли название города или страны - нужна, так как функция getForecastWeather ожидает string.
-        if (!this.city || !this.country) {
-          this.error = "Город или страна не заданы";
-          return;
-        }
-        this.listForecasts = await getForecastWeather(this.city, this.country);
-        this.lastForecastFetchedAt = Date.now();
-      } catch (err: any) {
-        console.error("Failed to forecast:", err);
-        this.error =
-          err.message || "Не удалось получить данные о прогнозе погоды";
-        this.ip = null;
-        this.city = null;
-        this.country = null;
-      } finally {
-        this.loading = false;
-      }
-    },
-  },
+  return {
+    ...toRefs(state),
+    isCacheValid,
+    fetchGetLocations,
+    fetchGeoData,
+    fetchFindCityWeather,
+    fetchWeatherForecast,
+  };
 });
 
 export type DestinationStoreType = ReturnType<typeof useDestinationStore>;

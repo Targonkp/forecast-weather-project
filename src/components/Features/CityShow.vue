@@ -15,7 +15,12 @@
     <!-- Данные погоды -->
     <div v-else-if="currentWeather" class="weather-card">
       <div class="favorite-block">
-        <FavoriteToggle :id="cityId" :city="city" :country="country" />
+        <FavoriteToggle
+          v-if="cityId !== null && city && country"
+          :id="cityId"
+          :city="city"
+          :country="country"
+        />
       </div>
       <div class="weather-header">
         <h1 class="city-name">{{ city }}, {{ country === "UA" ? "" : country }}</h1>
@@ -75,88 +80,72 @@
   </div>
 </template>
 
-<script lang="ts">
-import { type DestinationStoreType, useDestinationStore } from "@/store/DestinationStore";
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import { useDestinationStore } from "@/store/DestinationStore";
 //подгружаю картинку из отдельного файла, куда они импортированы из assets
 import { backgroundMap, defaultBg } from "@/assets/backgroundMap";
-import { defineComponent } from "vue";
-import { Weather } from "@/interfaces/weather";
+import { type Weather } from "@/interfaces/weather";
 import FavoriteToggle from "@/components/Features/Favorites/FavoriteToggle.vue";
 
-export default defineComponent({
-  name: "CityShow",
-  components: { FavoriteToggle },
-  data() {
-    return {
-      showBackground: false,
-    };
-  },
-  computed: {
-    destinationStore(): DestinationStoreType {
-      return useDestinationStore();
-    },
-    loading(): boolean {
-      return this.destinationStore.loading;
-    },
-    cityId(): number | null {
-      return this.destinationStore.id;
-    },
-    city(): string | null {
-      return this.destinationStore.city;
-    },
-    error(): string | null {
-      return this.destinationStore.error;
-    },
-    country(): string | null {
-      return this.destinationStore.country;
-    },
-    currentWeather(): Weather | null {
-      return this.destinationStore.currentWeather;
-    },
-    //добавление знака (+), если больше 0, так как API не выводит с +, если положительная температура
-    formattedTemp(): string | null {
-      if (!this.currentWeather) return null;
-      const temp = Math.round(this.currentWeather.main.temp);
-      return temp > 0 ? `+${temp}°C` : `${temp}°C`;
-    },
-    formattedFeelTemp(): string | null {
-      if (!this.currentWeather) return null;
-      const temp = Math.round(this.currentWeather.main.feels_like);
-      return temp > 0 ? `+${temp}°C` : `${temp}°C`;
-    },
-    //длля восхода и заката
-    formattedTimeSunrise(): string | null {
-      const timestamp = this.currentWeather?.sys?.sunrise ?? 0;
-      return this.formatUnixTimestamp(timestamp);
-    },
-    formattedTimeSunset(): string | null {
-      const timestamp = this.currentWeather?.sys?.sunset ?? 0;
-      return this.formatUnixTimestamp(timestamp);
-    },
-    //для фона
-    backgroundImage(): string {
-      if (!this.currentWeather) return "";
-      const icon = this.currentWeather.weather[0].icon;
-      return `url('${this.getBackgroundImage(icon)}')`;
-    },
-  },
-  methods: {
-    getWeatherIcon(iconCode: string): string {
-      // Пример: "01d" → https://openweathermap.org/img/wn/01d@2x.png
-      return `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
-    },
-    getBackgroundImage(iconCode: string): string {
-      return backgroundMap[iconCode] || defaultBg;
-    },
-    //Преобразование времени в миллисекундах - для восхода и заката
-    formatUnixTimestamp(timestamp: number): string {
-      const date = new Date(timestamp * 1000);
-      const hours = date.getHours().toString().padStart(2, "0");
-      const minutes = date.getMinutes().toString().padStart(2, "0");
-      return `${hours}:${minutes}`;
-    },
-  },
+const store = useDestinationStore();
+
+const showBackground = ref(false);
+
+const loading = computed(() => store.loading);
+const cityId = computed(() => store.id);
+const city = computed(() => store.city);
+const error = computed(() => store.error);
+const country = computed(() => store.country);
+const currentWeather = computed<Weather | null>(() => store.currentWeather);
+
+//добавление знака (+), если больше 0, так как API не выводит с +, если положительная температура
+const formattedTemp = computed<string | null>(() => {
+  if (!currentWeather.value) return null;
+  const temp = Math.round(currentWeather.value.main.temp);
+  return temp > 0 ? `+${temp}°C` : `${temp}°C`;
 });
+
+const formattedFeelTemp = computed<string | null>(() => {
+  if (!currentWeather.value) return null;
+  const temp = Math.round(currentWeather.value.main.feels_like);
+  return temp > 0 ? `+${temp}°C` : `${temp}°C`;
+});
+
+//длля восхода и заката
+const formattedTimeSunrise = computed<string>(() => {
+  const timestamp = currentWeather.value?.sys?.sunrise ?? 0;
+  return formatUnixTimestamp(timestamp);
+});
+
+const formattedTimeSunset = computed<string>(() => {
+  const timestamp = currentWeather.value?.sys?.sunset ?? 0;
+  return formatUnixTimestamp(timestamp);
+});
+
+//для фона
+const backgroundImage = computed<string>(() => {
+  if (!currentWeather.value) return "";
+  const icon = currentWeather.value.weather[0].icon;
+  return `url('${getBackgroundImage(icon)}')`;
+});
+
+function getWeatherIcon(iconCode: string): string {
+  // Пример: "01d" → https://openweathermap.org/img/wn/01d@2x.png
+  return `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
+}
+
+function getBackgroundImage(iconCode: string): string {
+  return backgroundMap[iconCode] || defaultBg;
+}
+
+//Преобразование времени в миллисекундах - для восхода и заката
+function formatUnixTimestamp(timestamp: number): string {
+  const date = new Date(timestamp * 1000);
+  const hours = date.getHours().toString().padStart(2, "0");
+  const minutes = date.getMinutes().toString().padStart(2, "0");
+  return `${hours}:${minutes}`;
+}
 </script>
 
 <style lang="scss" scoped>

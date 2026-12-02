@@ -31,71 +31,47 @@
   </div>
 </template>
 
-<script lang="ts">
-import { defineComponent } from "vue";
-import { type DestinationStoreType, useDestinationStore } from "@/store/DestinationStore";
+<script setup lang="ts">
+import { computed } from "vue";
+import { useDestinationStore } from "@/store/DestinationStore";
 import ForecastSlideItem from "@/components/Features/Forecast/ForecastSlideItem.vue";
 import { Carousel, Slide, Navigation, Pagination } from "vue3-carousel";
 import "vue3-carousel/dist/carousel.css";
-import { ForecastListItem } from "@/interfaces/forecast";
+import { type ForecastListItem } from "@/interfaces/forecast";
 import CharBarMain from "@/components/Features/ChartBar/CharBarMain.vue";
 
-export default defineComponent({
-  name: "Forecast",
-  components: {
-    CharBarMain,
-    ForecastSlideItem,
-    Carousel,
-    Slide,
-    Navigation,
-    Pagination,
-  },
-  data() {
-    return {
-      carouselConfig: {
-        breakpointMode: "carousel",
-        snapAlign: "center",
-        breakpoints: {
-          0: {
-            itemsToShow: "auto",
-            snapAlign: "center",
-          },
-          480: {
-            itemsToShow: "auto",
-            snapAlign: "start",
-          },
-        },
-        transition: 350,
-        mouseWheel: true,
-        gap: 20,
-        i18n: {
-          ariaNextSlide: "К следующему слайду",
-          ariaPreviousSlide: "К предыдущему слайду",
-        },
-      },
-    };
-  },
-  methods: {
-    slugForecast(item: string) {
-      const val = item.split(" ");
-      return val[0] + "-" + val[1];
+const store = useDestinationStore();
+
+const carouselConfig = {
+  breakpointMode: "carousel",
+  snapAlign: "center",
+  breakpoints: {
+    0: {
+      itemsToShow: "auto",
+      snapAlign: "center",
+    },
+    480: {
+      itemsToShow: "auto",
+      snapAlign: "start",
     },
   },
-  computed: {
-    destinationStore(): DestinationStoreType {
-      return useDestinationStore();
-    },
-    loading(): boolean {
-      return this.destinationStore.loading;
-    },
-    cityName(): string {
-      return this.destinationStore.listForecasts?.city?.name || "";
-    },
-    listForecasts(): ForecastListItem[] {
-      return this.destinationStore.listForecasts?.list || [];
-    },
+  transition: 350,
+  mouseWheel: true,
+  gap: 20,
+  i18n: {
+    ariaNextSlide: "К следующему слайду",
+    ariaPreviousSlide: "К предыдущему слайду",
   },
-});
+};
+
+const loading = computed(() => store.loading);
+const cityName = computed(() => store.listForecasts?.city?.name || "");
+const listForecasts = computed<ForecastListItem[]>(() => store.listForecasts?.list || []);
+
+function slugForecast(item: string): string {
+  const val = item.split(" ");
+  return val[0] + "-" + val[1];
+}
 </script>
 
 <style lang="scss" scoped>

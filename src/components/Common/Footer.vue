@@ -8,12 +8,8 @@
   </footer>
 </template>
 
-<script>
+<script setup lang="ts">
 import BlockWrap from "@/components/Common/BlockWrap.vue";
-
-export default {
-  components: { BlockWrap },
-};
 </script>
 
 <style lang="scss" scoped>

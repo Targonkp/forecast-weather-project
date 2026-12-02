@@ -4,12 +4,6 @@
   </div>
 </template>
 
-<script>
-export default {
-  name: "BlockWrap",
-};
-</script>
-
 <style lang="scss" scoped>
 .block-wrap {
   flex: 1;

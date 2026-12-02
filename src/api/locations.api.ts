@@ -1,4 +1,4 @@
-const apiKey = process.env.VUE_APP_OPENWEATHER_API_KEY;
+const apiKey = import.meta.env.VITE_OPENWEATHER_API_KEY;
 import { Location } from "@/interfaces/location";
 
 export async function getLocations(cityName: string): Promise<Location[]> {

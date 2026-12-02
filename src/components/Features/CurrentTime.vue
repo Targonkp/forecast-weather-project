@@ -4,55 +4,50 @@
   </div>
 </template>
 
-<script lang="ts">
-import { defineComponent } from "vue";
-export default defineComponent({
-  name: "CurrentTime",
-  data() {
-    return {
-      formattedDateTime: "",
-      interval: null as ReturnType<typeof setInterval> | null,
-    };
-  },
-  mounted() {
-    //инициализация времени во время монтирования
-    this.updateTime();
-    //оновление каждую минуту (60000 мс) - this.interval не реактивная переменная, поэтому не обязательно указывать в data
-    this.interval = setInterval(this.updateTime, 60000);
-  },
-  beforeUnmount() {
-    //очистка интервала во время размонтирования
-    if (this.interval) {
-      clearInterval(this.interval);
-    }
-  },
-  methods: {
-    updateTime() {
-      const now = new Date();
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from "vue";
 
-      // Список дней недели на русском
-      const daysOfWeek: string[] = [
-        "Воскресенье",
-        "Понедельник",
-        "Вторник",
-        "Среда",
-        "Четверг",
-        "Пятница",
-        "Суббота",
-      ];
+const formattedDateTime = ref("");
+let interval: ReturnType<typeof setInterval> | null = null;
 
-      // Получение дня недели (0–6) - now.getDay() возвращает номер дня недели
-      const dayName = daysOfWeek[now.getDay()];
-      const hours = now.getHours();
-      const minutes = String(now.getMinutes()).padStart(2, "0");
-      const month = String(now.getMonth() + 1).padStart(2, "0"); //месяцы идут от 0, поэтому прибавляем 1
-      const year = now.getFullYear();
-      const day = String(now.getDate()).padStart(2, "0");
+function updateTime(): void {
+  const now = new Date();
 
-      //сбор итоговой строки
-      this.formattedDateTime = `${dayName} (${day}.${month}.${year}), ${hours}:${minutes}`;
-    },
-  },
+  // Список дней недели на русском
+  const daysOfWeek: string[] = [
+    "Воскресенье",
+    "Понедельник",
+    "Вторник",
+    "Среда",
+    "Четверг",
+    "Пятница",
+    "Суббота",
+  ];
+
+  // Получение дня недели (0–6) - now.getDay() возвращает номер дня недели
+  const dayName = daysOfWeek[now.getDay()];
+  const hours = now.getHours();
+  const minutes = String(now.getMinutes()).padStart(2, "0");
+  const month = String(now.getMonth() + 1).padStart(2, "0"); //месяцы идут от 0, поэтому прибавляем 1
+  const year = now.getFullYear();
+  const day = String(now.getDate()).padStart(2, "0");
+
+  //сбор итоговой строки
+  formattedDateTime.value = `${dayName} (${day}.${month}.${year}), ${hours}:${minutes}`;
+}
+
+onMounted(() => {
+  //инициализация времени во время монтирования
+  updateTime();
+  //обновление каждую минуту (60000 мс) - interval не реактивная переменная
+  interval = setInterval(updateTime, 60000);
+});
+
+onBeforeUnmount(() => {
+  //очистка интервала во время размонтирования
+  if (interval) {
+    clearInterval(interval);
+  }
 });
 </script>
 

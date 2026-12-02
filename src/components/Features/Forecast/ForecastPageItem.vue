@@ -45,76 +45,75 @@
   </div>
 </template>
 
-<script lang="ts">
-import BlockWrap from "@/components/Common/BlockWrap.vue";
-import { type DestinationStoreType, useDestinationStore } from "@/store/DestinationStore";
-import { defineComponent } from "vue";
-import { ForecastListItem } from "@/interfaces/forecast";
+<script setup lang="ts">
+import { computed, onMounted } from "vue";
+import { useRouter } from "vue-router";
+import { useDestinationStore } from "@/store/DestinationStore";
+import { type ForecastListItem } from "@/interfaces/forecast";
 import BaseButton from "@/components/UI/BaseButton.vue";
 
-export default defineComponent({
-  name: "ForecastPageItem",
-  components: { BaseButton, Button: BaseButton, BlockWrap },
-  props: {
-    slug: { type: String, required: true },
-  },
-  computed: {
-    destinationStore(): DestinationStoreType {
-      return useDestinationStore();
-    },
-    listForecasts(): ForecastListItem[] | null {
-      return this.destinationStore.listForecasts?.list || [];
-    },
-    forecast(): ForecastListItem | null {
-      if (!this.listForecasts || this.listForecasts.length === 0) {
-        return null;
-      }
-      const dtTxt: string = this.slugToDtTxt(this.slug);
-      return this.listForecasts.find((elem) => elem.dt_txt === dtTxt) || null;
-    },
-  },
-  methods: {
-    slugToDtTxt(slug: string): string {
-      return slug.slice(0, 10) + " " + slug.slice(11);
-    },
-    formatDate(dateStr: string): string {
-      const options: Intl.DateTimeFormatOptions = {
-        weekday: "long",
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      };
-      return new Date(dateStr).toLocaleDateString("ru-RU", options);
-    },
-    windDirection(deg: number): string {
-      const dirs = [
-        "северный",
-        "северо-восточный",
-        "восточный",
-        "юго-восточный",
-        "южный",
-        "юго-западный",
-        "западный",
-        "северо-западный",
-      ];
-      const index = Math.round(deg / 45) % 8;
-      return dirs[index];
-    },
-    pressureMmHg(hPa: number): number {
-      return Math.round(hPa * 0.75006);
-    },
-    weatherIconUrl(iconCode: string): string {
-      return `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
-    },
-    goBack() {
-      this.$router.back();
-    },
-  },
-  mounted() {
-    document.title = `Прогноз погоды на 5 дней — ${this.slug}`;
-  },
+const props = defineProps<{
+  slug: string;
+}>();
+
+const router = useRouter();
+const store = useDestinationStore();
+
+const listForecasts = computed<ForecastListItem[]>(() => store.listForecasts?.list || []);
+
+const forecast = computed<ForecastListItem | null>(() => {
+  if (listForecasts.value.length === 0) {
+    return null;
+  }
+  const dtTxt = slugToDtTxt(props.slug);
+  return listForecasts.value.find((elem) => elem.dt_txt === dtTxt) || null;
+});
+
+function slugToDtTxt(slug: string): string {
+  return slug.slice(0, 10) + " " + slug.slice(11);
+}
+
+function formatDate(dateStr: string): string {
+  const options: Intl.DateTimeFormatOptions = {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  };
+  return new Date(dateStr).toLocaleDateString("ru-RU", options);
+}
+
+function windDirection(deg: number): string {
+  const dirs = [
+    "северный",
+    "северо-восточный",
+    "восточный",
+    "юго-восточный",
+    "южный",
+    "юго-западный",
+    "западный",
+    "северо-западный",
+  ];
+  const index = Math.round(deg / 45) % 8;
+  return dirs[index];
+}
+
+function pressureMmHg(hPa: number): number {
+  return Math.round(hPa * 0.75006);
+}
+
+function weatherIconUrl(iconCode: string): string {
+  return `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
+}
+
+function goBack(): void {
+  router.back();
+}
+
+onMounted(() => {
+  document.title = `Прогноз погоды на 5 дней — ${props.slug}`;
 });
 </script>
 

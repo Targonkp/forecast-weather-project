@@ -13,27 +13,16 @@
   </div>
 </template>
 
-<script lang="ts">
-import { defineComponent } from "vue";
-import { type FavoritesStoreType, useFavoritesStore } from "@/store/FavoritesStore";
-import { FavoriteLocation } from "@/interfaces/favorites";
+<script setup lang="ts">
+import { computed } from "vue";
+import { useFavoritesStore } from "@/store/FavoritesStore";
+import { type FavoriteLocation } from "@/interfaces/favorites";
 import FavoritesListItem from "@/components/Features/Favorites/FavoritesListItem.vue";
 
-export default defineComponent({
-  name: "FavoritesList",
-  components: { FavoritesListItem },
-  computed: {
-    favoritesStore(): FavoritesStoreType {
-      return useFavoritesStore();
-    },
-    favoritesList(): FavoriteLocation[] {
-      return this.favoritesStore.favorites;
-    },
-    favoritesListLength(): number {
-      return this.favoritesStore.favoritesCount;
-    },
-  },
-});
+const store = useFavoritesStore();
+
+const favoritesList = computed<FavoriteLocation[]>(() => store.favorites);
+const favoritesListLength = computed(() => store.favoritesCount);
 </script>
 
 <style scoped lang="scss">

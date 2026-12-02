@@ -35,229 +35,174 @@
   </div>
 </template>
 
-<script lang="ts">
-import { defineComponent } from "vue";
-import ChartBarComponent from "@/components/Features/ChartBar/ChartBarComponent.vue";
-import { type DestinationStoreType, useDestinationStore } from "@/store/DestinationStore";
-import { ForecastListItem } from "@/interfaces/forecast";
+<script lang="ts" setup>
+import { ref, computed } from "vue";
+import { useDestinationStore } from "@/store/DestinationStore";
+
 import AppSwitch from "@/components/UI/AppSwitch.vue";
+import ChartBarComponent from "@/components/Features/ChartBar/ChartBarComponent.vue";
 
-export default defineComponent({
-  name: "CharBarMain",
-  components: { AppSwitch, ChartBarComponent },
-  data() {
-    return {
-      temp: true as boolean,
-      temp_feel: true as boolean,
-      wind: false as boolean,
-    };
-  },
-  computed: {
-    destinationStore(): DestinationStoreType {
-      return useDestinationStore();
-    },
-    labelsTransform() {
-      const forecasts: ForecastListItem[] = this.destinationStore.listForecasts?.list || [];
+import { ForecastListItem } from "@/interfaces/forecast";
 
-      //форматирую время для подписи в label
-      return forecasts.map((item: ForecastListItem) => {
-        let newDateTime = item.dt_txt.slice(0, 16);
-        let [yearPart, timePart] = newDateTime.split(" ");
-        let [year, month, day] = yearPart.split("-");
-        let shortYear = year.slice(2);
-        return `${day}.${month}.${shortYear} ${timePart}`;
-      });
-    },
+const destinationStore = useDestinationStore();
 
-    chartDataTemp() {
-      //получаю и обрабатываю массив прогнозов
-      const forecasts: ForecastListItem[] = this.destinationStore.listForecasts?.list || [];
+const temp = ref<boolean>(true);
+const temp_feel = ref<boolean>(true);
+const wind = ref<boolean>(false);
 
-      const temperatures = forecasts.map((item: ForecastListItem) => Math.round(item.main.temp));
+// форматирование дат
+const labelsTransform = computed(() => {
+  const forecasts: ForecastListItem[] = destinationStore.listForecasts?.list || [];
 
-      const labels = this.labelsTransform;
+  return forecasts.map((item: ForecastListItem) => {
+    const newDateTime = item.dt_txt.slice(0, 16);
+    const [yearPart, timePart] = newDateTime.split(" ");
+    const [year, month, day] = yearPart.split("-");
+    const shortYear = year.slice(2);
 
-      return {
-        labels,
-        datasets: [
-          {
-            label: "Температура",
-            backgroundColor: "#f87979",
-            borderWidth: 1,
-            borderColor: "rgba(60,4,4,0.5)",
-            data: temperatures,
-            fill: false,
-            tension: 0.2,
-          },
-        ],
-      };
-    },
-    chartOptionsTemp() {
-      return {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          y: {
-            grid: {
-              color: "#ae9494",
-            },
-          },
-          x: {
-            grid: {
-              display: false,
-              color: "#ae9494",
-            },
-          },
-        },
-        //чтобы сделать плюсовые значения, если больше 0, так как data принимает только числовые значения
-        plugins: {
-          tooltip: {
-            callbacks: {
-              label: function (context: any) {
-                const value = context.parsed.y;
-                return value > 0 ? `+${value}°C` : `${value}°C`;
-              },
-            },
-          },
-          legend: {
-            labels: {
-              font: {
-                size: 20,
-                weight: "bold",
-              },
-            },
-          },
-        },
-      };
-    },
-    chartDataFeelTemp() {
-      //получаю и обрабатываю массив прогнозов
-      const forecasts: ForecastListItem[] = this.destinationStore.listForecasts?.list || [];
-
-      const temperatures = forecasts.map((item: ForecastListItem) => Math.round(item.main.feels_like));
-
-      const labels = this.labelsTransform;
-
-      return {
-        labels,
-        datasets: [
-          {
-            label: "Температура по ощущению",
-            backgroundColor: "#4dc34d",
-            borderWidth: 1,
-            borderColor: "rgba(13,41,23,0.5)",
-            data: temperatures,
-            fill: false,
-            tension: 0.2,
-          },
-        ],
-      };
-    },
-    chartOptionsFeelTemp() {
-      return {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          y: {
-            grid: {
-              color: "#126c12",
-            },
-          },
-          x: {
-            grid: {
-              display: false,
-              color: "#126c12",
-            },
-          },
-        },
-        //чтобы сделать плюсовые значения, если больше 0, так как data принимает только числовые значения
-        plugins: {
-          tooltip: {
-            callbacks: {
-              label: function (context: any) {
-                const value = context.parsed.y;
-                return value > 0 ? `+${value}°C` : `${value}°C`;
-              },
-            },
-          },
-          legend: {
-            labels: {
-              font: {
-                size: 20,
-                weight: "bold",
-              },
-            },
-          },
-        },
-      };
-    },
-    chartDataWind() {
-      //получаю и обрабатываю массив прогнозов
-      const forecasts: ForecastListItem[] = this.destinationStore.listForecasts?.list || [];
-
-      const wind_speed = forecasts.map((item: ForecastListItem) => Math.round(item.wind.speed));
-
-      const labels = this.labelsTransform;
-
-      return {
-        labels,
-        datasets: [
-          {
-            label: "Скорость ветра",
-            backgroundColor: "#4347ac",
-            borderWidth: 1,
-            borderColor: "rgb(0,0,12)",
-            data: wind_speed,
-            fill: false,
-            tension: 0.2,
-          },
-        ],
-      };
-    },
-    chartOptionsWind() {
-      return {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          y: {
-            grid: {
-              color: "#87CEFA",
-            },
-          },
-          x: {
-            grid: {
-              display: false,
-              color: "#87CEFA",
-            },
-          },
-        },
-        plugins: {
-          tooltip: {
-            callbacks: {
-              label: function (context: any) {
-                const value = context.parsed.y;
-                return value + " м/с";
-              },
-            },
-          },
-          legend: {
-            labels: {
-              font: {
-                size: 20,
-                weight: "bold",
-              },
-            },
-          },
-        },
-      };
-    },
-  },
-  methods: {
-    takeValue(value: boolean) {
-      this.temp = value;
-    },
-  },
+    return `${day}.${month}.${shortYear} ${timePart}`;
+  });
 });
+
+// температура
+const chartDataTemp = computed(() => {
+  const forecasts: ForecastListItem[] = destinationStore.listForecasts?.list || [];
+
+  const temperatures = forecasts.map((item: ForecastListItem) => Math.round(item.main.temp));
+
+  return {
+    labels: labelsTransform.value,
+    datasets: [
+      {
+        label: "Температура",
+        backgroundColor: "#f87979",
+        borderWidth: 1,
+        borderColor: "rgba(60,4,4,0.5)",
+        data: temperatures,
+        fill: false,
+        tension: 0.2,
+      },
+    ],
+  };
+});
+
+const chartOptionsTemp = {
+  responsive: true,
+  maintainAspectRatio: false,
+  scales: {
+    y: { grid: { color: "#ae9494" } },
+    x: { grid: { display: false, color: "#ae9494" } },
+  },
+  plugins: {
+    tooltip: {
+      callbacks: {
+        label: (context: any) => {
+          const value = context.parsed.y;
+          return value > 0 ? `+${value}°C` : `${value}°C`;
+        },
+      },
+    },
+    legend: {
+      labels: {
+        font: { size: 20, weight: "bold" },
+      },
+    },
+  },
+};
+
+// ощущаемая температура
+const chartDataFeelTemp = computed(() => {
+  const forecasts: ForecastListItem[] = destinationStore.listForecasts?.list || [];
+
+  const temperatures = forecasts.map((item: ForecastListItem) => Math.round(item.main.feels_like));
+
+  return {
+    labels: labelsTransform.value,
+    datasets: [
+      {
+        label: "Температура по ощущению",
+        backgroundColor: "#4dc34d",
+        borderWidth: 1,
+        borderColor: "rgba(13,41,23,0.5)",
+        data: temperatures,
+        fill: false,
+        tension: 0.2,
+      },
+    ],
+  };
+});
+
+const chartOptionsFeelTemp = {
+  responsive: true,
+  maintainAspectRatio: false,
+  scales: {
+    y: { grid: { color: "#126c12" } },
+    x: { grid: { display: false, color: "#126c12" } },
+  },
+  plugins: {
+    tooltip: {
+      callbacks: {
+        label: (context: any) => {
+          const value = context.parsed.y;
+          return value > 0 ? `+${value}°C` : `${value}°C`;
+        },
+      },
+    },
+    legend: {
+      labels: {
+        font: { size: 20, weight: "bold" },
+      },
+    },
+  },
+};
+
+// ветер
+const chartDataWind = computed(() => {
+  const forecasts: ForecastListItem[] = destinationStore.listForecasts?.list || [];
+
+  const wind_speed = forecasts.map((item: ForecastListItem) => Math.round(item.wind.speed));
+
+  return {
+    labels: labelsTransform.value,
+    datasets: [
+      {
+        label: "Скорость ветра",
+        backgroundColor: "#4347ac",
+        borderWidth: 1,
+        borderColor: "rgb(0,0,12)",
+        data: wind_speed,
+        fill: false,
+        tension: 0.2,
+      },
+    ],
+  };
+});
+
+const chartOptionsWind = {
+  responsive: true,
+  maintainAspectRatio: false,
+  scales: {
+    y: { grid: { color: "#87CEFA" } },
+    x: { grid: { display: false, color: "#87CEFA" } },
+  },
+  plugins: {
+    tooltip: {
+      callbacks: {
+        label: (context: any) => context.parsed.y + " м/с",
+      },
+    },
+    legend: {
+      labels: {
+        font: { size: 20, weight: "bold" },
+      },
+    },
+  },
+};
+
+// метод
+const takeValue = (value: boolean) => {
+  temp.value = value;
+};
 </script>
 
 <style scoped lang="scss">
